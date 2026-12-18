@@ -1,18 +1,19 @@
 # Extra Leaf: threat model
 
-A condensed version of the security register kept in the app's private repo. Every "fixed" item has tests that attack it.
+The short version of the security notes I keep in the private repo. Everything listed as covered has tests that try to
+break it.
 
-## What's being protected
+## what I'm protecting
 
-Recipes, ingredient lists, meal plans, pantry contents, and the email addresses of the people in a shared kitchen. None of
-it is wildly sensitive, but a kitchen is shared with real people, so the harms that matter are:
+Recipes, ingredient lists, meal plans, pantry contents, and the email addresses of the people in a shared kitchen. It's
+not exactly bank data, but kitchens are shared with real people, so the things I actually worry about are:
 
 - someone reading or wrecking a kitchen they don't belong to
 - one member of a kitchen harming the others
 - the sharing features being used for spam or abuse
 - wrong diet information (this one touches allergies)
 
-## Who might attack, and how
+## who might try something, and how
 
 | Attacker | Can reach | Likely moves |
 |---|---|---|
@@ -21,10 +22,10 @@ it is wildly sensitive, but a kitchen is shared with real people, so the harms t
 | Hostile content | Anything imported or shared | Script injection, oversized or malformed data, wrong diet labels |
 | A web page in the user's browser | The user's session | Cross-site requests |
 
-**The one trust boundary that matters:** the browser is untrusted, and Postgres is the only server-side code that sees
+**The only trust boundary that really matters:** the browser is untrusted, and Postgres is the only server-side code that sees
 ordinary requests. So it's the only place a check can live.
 
-## Rules I hold myself to
+## rules I stick to
 
 1. **No server of our own means no hiding behind the UI.** Anyone can send any JSON to the API. Row-level security decides
    who; constraints decide what. Every limit the forms enforce is also a database constraint.
@@ -35,7 +36,7 @@ ordinary requests. So it's the only place a check can live.
 4. **New functions are private by default.** Every migration ends by revoking everything and re-granting an explicit list,
    and a test fails if that list changes unexpectedly.
 
-## What's covered (all tested)
+## what's covered (all tested)
 
 - **Cross-kitchen access:** reads, writes, moves and deletes by id; editors promoting themselves; viewers writing anything;
   direct calls to internal functions.
@@ -56,9 +57,9 @@ ordinary requests. So it's the only place a check can live.
 - **Hosting:** strict Content-Security-Policy (own origin plus the one database host, no inline script, no eval, no
   framing), HSTS, nosniff, COOP, Referrer-Policy, Permissions-Policy.
 
-## Import from a link (server-side request forgery)
+## importing from a link (server-side request forgery)
 
-The riskiest feature, since it makes our server fetch a URL a user typed.
+The scariest feature, since it makes my server go fetch whatever URL someone typed in.
 
 - Signed-in users with a confirmed email only, rate limited per person and overall (enforced in the database)
 - http/https only, ports 80/443, no IP literals, no credentials in the URL, no local or internal names
@@ -72,13 +73,13 @@ The riskiest feature, since it makes our server fetch a URL a user typed.
 **Known residual risk:** DNS rebinding between the check and the fetch can't be fully closed without pinning the IP. It's
 narrowed by the per-hop checks and by the function having nothing worth stealing.
 
-## Push notifications
+## push notifications
 
 Devices register only through one function, which caps devices per person and never hands stored keys back. Push endpoints
 must belong to a real browser push service (checked in the database and again in the sender), so the sender can't be aimed
 anywhere else. Messages are encrypted per device and signed with our VAPID key using WebCrypto only. No third-party push
 or analytics service ever sees the content.
 
-## Reporting
+## found something?
 
 The public policy is at [extraleaf.org/security](https://extraleaf.org/security), with a `security.txt` pointing to it.
